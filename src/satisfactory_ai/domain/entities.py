@@ -103,6 +103,7 @@ class MilestoneSpec(BaseModel):
     cost: dict[str, int]
     unlocks_recipes: list[str] = Field(default_factory=list)
     unlocks_buildings: list[str] = Field(default_factory=list)
+    required_for_progression: bool = True
 
 
 class ResourceNodeState(BaseModel):
@@ -154,10 +155,22 @@ class PowerGridSummary(BaseModel):
     is_tripped: bool = False
 
 
+class CreatureState(BaseModel):
+    creature_id: str
+    species: str = "unknown"
+    class_name: str = ""
+    state: str = "CS_Default"
+    is_hostile: bool = False
+    health: float = 20.0
+    max_health: float = 20.0
+    position: Vec3 = Field(default_factory=Vec3)
+
+
 class PlayerState(BaseModel):
     position: Vec3 = Field(default_factory=Vec3)
     yaw_deg: float = 0.0
     health: float = 100.0
+    equipped_item: str | None = None
     inventory: dict[str, int] = Field(default_factory=dict)
 
 
@@ -172,6 +185,7 @@ class WorldSnapshot(BaseModel):
     belts: list[ConveyorEdgeState] = Field(default_factory=list)
     power_lines: list[PowerConnectionState] = Field(default_factory=list)
     power_grid: PowerGridSummary = Field(default_factory=PowerGridSummary)
+    creatures: list[CreatureState] = Field(default_factory=list)
     active_milestone_id: str | None = None
     milestone_submitted: dict[str, int] = Field(default_factory=dict)
     completed_milestones: list[str] = Field(default_factory=list)

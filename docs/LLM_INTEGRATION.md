@@ -50,7 +50,7 @@ flowchart TB
 
 ### パターン A: `SatisfactoryToolkit` による Tool-Calling 統合（最も汎用的・推奨）
 
-ご自身の LLM ループに **12 種類の標準ツール** をそのまま登録します。
+ご自身の LLM ループに **14 種類の標準ツール** をそのまま登録します。
 
 #### A-1. OpenAI SDK / Ollama / vLLM / OpenAI 互換 API
 
@@ -244,24 +244,26 @@ skills = SkillLibrary(bridge, catalog)
 
 ---
 
-## 3. `SatisfactoryToolkit` 提供ツール一覧 (12種)
+## 3. `SatisfactoryToolkit` 提供ツール一覧 (14種)
 
 | ツール名 | 階層 | 主な引数 | 機能 | Mock | Live (`mcp`) |
 | --- | --- | --- | --- | :---: | :---: |
-| `get_world_summary` | 観測 | `max_nearest_nodes` | プレイヤー・在庫・電力・建物数・最寄り未利用資源ノード要約 | O | O |
+| `get_world_summary` | 観測 | `max_nearest_nodes` | プレイヤー・在庫・電力・建物数・最寄り資源ノード・最寄り敵生物要約 | O | O |
 | `plan_production_chain` | プランナー | `item_id`, `rate_per_min`, `unlocked_all` | 機械台数・アンダークロック率・原鉱/分・電力予算算出 | O | O |
 | `compile_factory_layout` | プランナー | `item_id`, `rate_per_min`, `anchor_*` | 3D 衝突回避ブループリント（建物・ベルト・電柱・BOM）生成 | O | O |
-| `plan_navigation_path` | プランナー | `target_x`, `target_y`, `target_z` | 障害物回避 2.5D A* ウェイポイント算出 | O | O |
-| `move_player` | 低レベル操作 | `x`, `y`, `z`, `tolerance` | 純粋 API によるキャラクター移動 (`teleport_player`) | O | O |
-| `place_building` | 低レベル操作 | `building_type`, `x`, `y`, `z`, `yaw_deg`, `recipe_id` | 単体建物の建設およびレシピ設定 | O | O |
+| `plan_navigation_path` | プランナー | `target_x`, `target_y`, `target_z` | 障害物・敵脅威回避 2.5D A* ウェイポイント算出 | O | O |
+| `move_player` | 低レベル操作 | `x`, `y`, `z`, `tolerance` | 移動操作（`mcp` デフォルト `allow_cheats=False` では `teleport_player` をブロック） | O | Phase 2b* |
+| `place_building` | 低レベル操作 | `building_type`, `x`, `y`, `z`, `yaw_deg`, `recipe_id` | 単体建物の建設・レシピ設定・`miner_mk1` ノード自動紐付け | O | O |
 | `set_recipe` | 低レベル操作 | `building_id`, `recipe_id` | 設置済み機械のレシピ変更 | O | O |
 | `connect_conveyor` | 低レベル操作 | `src_building_id`, `dst_building_id`, `belt_type` | 出力ポート → 入力ポートのコンベアベルト接続 | O | O |
 | `connect_power` | 低レベル操作 | `entity_a_id`, `entity_b_id` | 建物/電柱間の送電線接続 | O | O |
 | `dismantle_building` | 低レベル操作 | `building_id` | 設置済み建物の解体 | O | O |
 | `ensure_power_capacity` | 中レベルスキル | `target_capacity_mw`, `biomass_per_burner` | 発電機増設・送電線配線・給油・ヒューズ復旧 | O | 一部* |
 | `build_planned_factory` | 中レベルスキル | `item_id`, `rate_per_min`, `anchor_*` | 生産計画 → 3D 配置 → 工場一括建設 | O | 一部* |
+| `equip_item` | 装備 | `item_id` | 装備・武器の装着（例: `xeno_zapper`） | O | Phase 2b* |
+| `respond_to_threats` | 戦闘・回避スキル | `near_x`, `near_y`, `radius_m` | 敵生物検知・低体力時の戦術撤退またはゼノ・ザッパー交戦 | O | 検知のみ* |
 
-> \* **Live (`mcp`) における中レベルスキルの補足**: SatisfactoryMCP v1.1.0 には手動採掘（`harvest_node`）・手作業クラフト（`hand_craft`）・手動燃料投入（`transfer_to_building`）の RPC が含まれていません。実ゲームではインベントリ資材を事前に用意（またはサンドボックスで `McpLiveGameBridge.give_items()` を利用）した上で、低レベル操作ツール群を組み合わせて制御することを推奨します。
+> \* **Live (`mcp`) での Phase 2b 拡張について**: `SatisfactoryMCP v1.2.0` はデフォルトで `allow_cheats=False`（`give_item`/`set_phase`/`teleport_player` 禁止）になっています。物理歩行・採集・手作業・燃料投入・戦闘・流体パイプ・HUB/軌道エレベータ納品まで完全純粋 API 化する完全仕様は [Phase 2b C++ プラグイン引き継ぎ仕様書 (`PHASE2B_PLUGIN_SPEC.md`)](PHASE2B_PLUGIN_SPEC.md) を参照してください。
 
 ---
 

@@ -21,6 +21,7 @@ from satisfactory_ai.domain.catalog import GameCatalog
 from satisfactory_ai.live_test import run_live_connection_test
 from satisfactory_ai.planners.layout_planner import SpatialLayoutPlanner
 from satisfactory_ai.planners.production_planner import ProductionChainPlanner
+from satisfactory_ai.tier1_verify import run_tier1_verification
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -81,6 +82,27 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Max seconds to wait for Satisfactory boot + FRM/MCP HTTP servers",
     )
     live_p.add_argument(
+        "--game-dir",
+        default=None,
+        help="Optional explicit Satisfactory installation directory",
+    )
+
+    t1_p = sub.add_parser(
+        "tier1-verify",
+        help="Run zero-cheat Tier 1 automation, combat, and quest-delivery verification (sim + live pure API)",
+    )
+    t1_p.add_argument(
+        "--skip-live",
+        action="store_true",
+        help="Run only the offline physics simulator Tier 1 playthrough",
+    )
+    t1_p.add_argument(
+        "--timeout",
+        type=float,
+        default=150.0,
+        help="Max seconds to wait for live Satisfactory boot",
+    )
+    t1_p.add_argument(
         "--game-dir",
         default=None,
         help="Optional explicit Satisfactory installation directory",
@@ -213,6 +235,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "live-test":
         explicit_dir = args.game_dir or (cfg.game_dir or None)
         report = run_live_connection_test(
+            game_dir=Path(explicit_dir) if explicit_dir else None,
+            frm_host=cfg.frm_host,
+            frm_port=cfg.frm_port,
+            mcp_host=cfg.mcp_host,
+            mcp_port=cfg.mcp_port,
+            boot_timeout_sec=args.timeout,
+        )
+        return 0 if report.get("ok") else 1
+    if args.command == "tier1-verify":
+        explicit_dir = args.game_dir or (cfg.game_dir or None)
+        report = run_tier1_verification(
+            skip_live=args.skip_live,
             game_dir=Path(explicit_dir) if explicit_dir else None,
             frm_host=cfg.frm_host,
             frm_port=cfg.frm_port,

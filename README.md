@@ -79,9 +79,20 @@ uv run satisfactory-ai doctor
 # 4. 必須 Mod 3種を自動導入 (SML + FicsitRemoteMonitoring + SatisfactoryMCP)
 uv run satisfactory-ai setup-mods
 
-# 5. バックグラウンド無干渉での実ゲーム API 操作 & セーブ SHA-256 整合性検証
+# 5. バックグラウンド無干渉での実ゲーム API 操作 & ノーチート Tier 1 監査 & セーブ SHA-256 整合性検証
 uv run satisfactory-ai live-test
+uv run satisfactory-ai tier1-verify
 ```
+
+---
+
+## 🔧 Phase 2b カスタム C++ プラグイン引き継ぎ仕様（エンディング Phase 5 全設備網羅版）
+
+現在の実ゲーム検証（`uv run satisfactory-ai tier1-verify`、`SatisfactoryMCP v1.2.0` + `FRM 1.5.6`、OS 入力奪取ゼロ・チート完全禁止）により、以下が実証されています：
+- **オフライン物理シミュレータ**: Tier 1 全 3 種マイルストーン・ゼノ・ザッパー戦闘・低体力戦術撤退・脅威回避 A\*・軌道エレベータ Phase 1 まで **チートゼロで 100% 完走**（`pytest` 21/21 通過）。
+- **実ゲームバックグラウンド API**: 建設・ベルト・送電線・レシピ・採掘機ノード紐付け・敵レーダー(`/getCreatures`)・在庫監視(`/getStorageInv`)は 5〜30 ms で稼働。ただし **OS 入力なし・チートなしで Tier 0 → Phase 5 エンディングまで自力完走するには、SML 3.12 C++ プラグイン（`ksooad/satisfactory-mcp` MIT フォーク）への 18 RPC 拡張**（流体パイプ `UFGPipeConnectionComponentBase`・垂直リフト・窒素ガス井・代替レシピ・スマートスプリッター・ヒューズ復旧・5 部位装備/防護服・MAM・列車/ドローン・HUB/軌道エレベータ発射等）が必要です。
+
+ビルド環境（VS 2022 + CSS Unreal Engine 5.6、約 45〜65 GB）を持つマシンでの引き継ぎ開発に向け、全 115 NativeClass 監査結果と C++ 実装ブループリントを **[Phase 2b C++ プラグイン引き継ぎ仕様書 (`docs/PHASE2B_PLUGIN_SPEC.md`)](docs/PHASE2B_PLUGIN_SPEC.md)** に完全整理しています。
 
 Steam カスタムドライブ・Epic Games 対応や、Windows ゲーム PC + Linux/WSL2 GPU サーバーの SSH トンネル分離構成については [デプロイガイド (`docs/DEPLOYMENT.md`)](docs/DEPLOYMENT.md) を参照してください。
 
@@ -133,6 +144,7 @@ uv run ruff check src tests examples
 ## 詳細ドキュメント
 
 - 🤖 [LLM エージェント向け自律デプロイ・統合プレイブック (`AGENTS.md`)](AGENTS.md)
+- 🔧 [Phase 2b C++ プラグイン引き継ぎ仕様書 — エンディング Phase 5 全設備対応 (`docs/PHASE2B_PLUGIN_SPEC.md`)](docs/PHASE2B_PLUGIN_SPEC.md) | [English](docs/en/PHASE2B_PLUGIN_SPEC.md)
 - 🚀 [別 PC デプロイ & リモート運用ガイド (`docs/DEPLOYMENT.md`)](docs/DEPLOYMENT.md) | [English](docs/en/DEPLOYMENT.md)
 - 🧠 [独自 LLM アーキテクチャ統合ガイド (`docs/LLM_INTEGRATION.md`)](docs/LLM_INTEGRATION.md) | [English](docs/en/LLM_INTEGRATION.md)
 - 🏗️ [システムアーキテクチャ詳細 (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) | [English](docs/en/ARCHITECTURE.md)

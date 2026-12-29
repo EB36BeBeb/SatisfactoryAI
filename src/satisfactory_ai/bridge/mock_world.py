@@ -13,6 +13,7 @@ from satisfactory_ai.domain.catalog import GameCatalog
 from satisfactory_ai.domain.entities import (
     BuildingCategory,
     ConveyorEdgeState,
+    CreatureState,
     NodePurity,
     PlacedBuildingState,
     PlayerState,
@@ -32,6 +33,7 @@ class MockSatisfactoryBridge:
         catalog: GameCatalog | None = None,
         initial_nodes: list[ResourceNodeState] | None = None,
         initial_inventory: dict[str, int] | None = None,
+        initial_creatures: list[CreatureState] | None = None,
     ) -> None:
         self.catalog = catalog or GameCatalog.load_default()
         self._tick = 0
@@ -45,6 +47,9 @@ class MockSatisfactoryBridge:
         self._nodes: dict[str, ResourceNodeState] = {}
         for node in initial_nodes or self._default_nodes():
             self._nodes[node.node_id] = node.model_copy(deep=True)
+        self._creatures: dict[str, CreatureState] = {}
+        for creature in initial_creatures or []:
+            self._creatures[creature.creature_id] = creature.model_copy(deep=True)
 
         self._buildings: dict[str, PlacedBuildingState] = {}
         self._belts: dict[str, ConveyorEdgeState] = {}
@@ -65,6 +70,61 @@ class MockSatisfactoryBridge:
             building_type="hub",
             transform=Transform(position=Vec3(x=-15.0, y=-20.0, z=0.0), yaw_deg=0.0),
             status_reason="ready",
+        )
+
+    @classmethod
+    def from_skip_onboarding(
+        cls,
+        catalog: GameCatalog | None = None,
+    ) -> MockSatisfactoryBridge:
+        """Create a vanilla Tier 1 Skip-Onboarding world with starter items and node-guarding Hogs."""
+        starter_inv = {
+            "iron_plate": 200,
+            "iron_rod": 200,
+            "wire": 500,
+            "cable": 200,
+            "concrete": 200,
+            "reinforced_iron_plate": 20,
+            "portable_miner": 3,
+            "biomass": 200,
+            "xeno_zapper": 1,
+        }
+        creatures = [
+            CreatureState(
+                creature_id="hog_iron_guard_1",
+                species="hog",
+                class_name="Char_Hog_C",
+                state="CS_Roam",
+                is_hostile=True,
+                health=20.0,
+                max_health=20.0,
+                position=Vec3(x=32.0, y=3.0, z=0.0),
+            ),
+            CreatureState(
+                creature_id="hog_copper_guard_2",
+                species="hog",
+                class_name="Char_Hog_C",
+                state="CS_Roam",
+                is_hostile=True,
+                health=20.0,
+                max_health=20.0,
+                position=Vec3(x=32.0, y=-42.0, z=0.0),
+            ),
+            CreatureState(
+                creature_id="bean_passive_1",
+                species="passive",
+                class_name="Char_SpaceGiraffe_C",
+                state="CS_Roam",
+                is_hostile=False,
+                health=100.0,
+                max_health=100.0,
+                position=Vec3(x=-10.0, y=25.0, z=0.0),
+            ),
+        ]
+        return cls(
+            catalog=catalog,
+            initial_inventory=starter_inv,
+            initial_creatures=creatures,
         )
 
     @staticmethod
@@ -135,6 +195,7 @@ class MockSatisfactoryBridge:
             belts=[e.model_copy(deep=True) for e in self._belts.values()],
             power_lines=[p.model_copy(deep=True) for p in self._power_lines.values()],
             power_grid=grid,
+            creatures=[c.model_copy(deep=True) for c in self._creatures.values() if c.health > 0],
             active_milestone_id=self._active_milestone_id,
             milestone_submitted=dict(self._milestone_submitted),
             completed_milestones=list(self._completed_milestones),
@@ -142,13 +203,94 @@ class MockSatisfactoryBridge:
 
     def move_to(self, target: Vec3, tolerance: float = 2.0) -> ActionResult:
         dist = self._player.position.distance_to(target)
-        # Simulate walking speed ~7 m/s
-        walk_time = dist / 7.0
+        # Simulate physical sprint/walk speed ~9 m/s (no teleportation)
+        walk_time = dist / 9.0
         self._elapsed_sec += walk_time
         self._player.position = target
+        damage_taken = 0.0
+        for c in self._creatures.values():
+            if c.is_hostile and c.health > 0 and target.distance_2d(c.position) <= 6.0:
+                c.state = "CS_Fight"
+                damage_taken += 8.0
+                self._player.health = max(5.0, self._player.health - 8.0)
         return ActionResult.success(
             message=f"Moved to ({target.x:.1f}, {target.y:.1f}, {target.z:.1f})",
-            payload={"distance_m": round(dist, 2), "tolerance": tolerance},
+            payload={
+                "distance_m": round(dist, 2),
+                "walk_time_sec": round(walk_time, 2),
+                "tolerance": tolerance,
+                "contact_damage_taken": damage_taken,
+                "player_hp": self._player.health,
+            },
+        )
+
+    def equip_item(self, item_id: str) -> ActionResult:
+        if self._player.inventory.get(item_id, 0) <= 0:
+            return ActionResult.failure(
+                BridgeErrorCode.INSUFFICIENT_ITEMS,
+                f"Cannot equip {item_id!r}: not present in player inventory",
+            )
+        self._player.equipped_item = item_id
+        return ActionResult.success(
+            message=f"Equipped {item_id}",
+            payload={"equipped_item": item_id},
+        )
+
+    def engage_creature(self, creature_id: str) -> ActionResult:
+        creature = self._creatures.get(creature_id)
+        if creature is None or creature.health <= 0:
+            return ActionResult.failure(
+                BridgeErrorCode.INVALID_TARGET,
+                f"Unknown or already eliminated creature: {creature_id}",
+            )
+        if self._player.equipped_item != "xeno_zapper":
+            return ActionResult.failure(
+                BridgeErrorCode.INVALID_TARGET,
+                "Equip 'xeno_zapper' before engaging hostile creatures",
+            )
+        if self._player.health <= 25.0:
+            return ActionResult.failure(
+                BridgeErrorCode.OUT_OF_RANGE,
+                f"Player HP too low ({self._player.health:.1f}) for melee combat; retreat first",
+            )
+
+        dist = self._player.position.distance_2d(creature.position)
+        if dist > 3.0:
+            self._elapsed_sec += (dist - 3.0) / 9.0
+            self._player.position = Vec3(
+                x=creature.position.x - 2.5,
+                y=creature.position.y,
+                z=creature.position.z,
+            )
+
+        strikes = 0
+        damage_dealt = 0.0
+        damage_taken = 0.0
+        creature.state = "CS_Fight"
+        while creature.health > 0:
+            strikes += 1
+            hit = 5.0
+            creature.health = max(0.0, creature.health - hit)
+            damage_dealt += hit
+            self._elapsed_sec += 0.6
+            if strikes == 2 and creature.health > 0 and creature.is_hostile:
+                self._player.health = max(5.0, self._player.health - 5.0)
+                damage_taken += 5.0
+
+        return ActionResult.success(
+            message=(
+                f"Eliminated {creature.species} ({creature.creature_id}) in {strikes} "
+                f"Xeno-Zapper strikes (HP={self._player.health:.1f})"
+            ),
+            entity_id=creature.creature_id,
+            payload={
+                "species": creature.species,
+                "strikes": strikes,
+                "damage_dealt": damage_dealt,
+                "damage_taken": damage_taken,
+                "player_hp_after": self._player.health,
+                "eliminated": True,
+            },
         )
 
     def harvest_node(self, node_id: str, count: int = 10) -> ActionResult:

@@ -20,7 +20,9 @@
     {"id": "reinforced_iron_plate", "name": "Reinforced Iron Plate", "stack_size": 100},
     {"id": "rotor", "name": "Rotor", "stack_size": 100},
     {"id": "modular_frame", "name": "Modular Frame", "stack_size": 50},
-    {"id": "smart_plating", "name": "Smart Plating", "stack_size": 50}
+    {"id": "smart_plating", "name": "Smart Plating", "stack_size": 50},
+    {"id": "xeno_zapper", "name": "Xeno-Zapper", "stack_size": 1},
+    {"id": "hub_parts", "name": "HUB Parts", "stack_size": 1}
   ],
   "recipes": [
     {
@@ -286,12 +288,31 @@
   ],
   "milestones": [
     {
+      "id": "tier1_base_building",
+      "name": "Tier 1 - Base Building",
+      "tier": 1,
+      "cost": {"concrete": 200, "iron_plate": 100, "iron_rod": 100},
+      "unlocks_recipes": [],
+      "unlocks_buildings": [],
+      "required_for_progression": false
+    },
+    {
       "id": "tier1_logistics",
       "name": "Tier 1 - Logistics",
       "tier": 1,
       "cost": {"iron_plate": 150, "iron_rod": 150, "wire": 300},
       "unlocks_recipes": [],
-      "unlocks_buildings": ["splitter", "merger"]
+      "unlocks_buildings": ["splitter", "merger"],
+      "required_for_progression": true
+    },
+    {
+      "id": "tier1_field_research",
+      "name": "Tier 1 - Field Research",
+      "tier": 1,
+      "cost": {"wire": 300, "screw": 300, "iron_plate": 100},
+      "unlocks_recipes": [],
+      "unlocks_buildings": [],
+      "required_for_progression": false
     },
     {
       "id": "tier2_part_assembly",

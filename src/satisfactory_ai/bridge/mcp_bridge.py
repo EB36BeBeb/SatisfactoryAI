@@ -24,6 +24,7 @@ from satisfactory_ai.domain.spatial import Transform, Vec3
 DEFAULT_GAME_DIR = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Satisfactory")
 
 BUILDING_QUERY_CANDIDATES: dict[str, list[str]] = {
+    "hub": ["Desc_TradingPost_C", "Build_TradingPost_C", "The HUB", "HUB"],
     "miner_mk1": ["Desc_MinerMk1_C", "채굴기 Mk.1", "Miner Mk.1"],
     "smelter": ["Desc_SmelterMk1_C", "제련기", "Smelter"],
     "constructor": ["Desc_ConstructorMk1_C", "제작기", "Constructor"],
@@ -67,6 +68,8 @@ ITEM_CLASS_QUERY_MAP: dict[str, str] = {
     "rotor": "Desc_Rotor_C",
     "modular_frame": "Desc_ModularFrame_C",
     "smart_plating": "Desc_SpaceElevatorPart_1_C",
+    "xeno_zapper": "BP_EquipmentDescriptorShockShank_C",
+    "hub_parts": "Desc_HUBParts_C",
 }
 
 ITEM_DISPLAY_CANDIDATES: dict[str, list[str]] = {
@@ -141,6 +144,7 @@ class McpLiveGameBridge:
         frm_bridge: FrmLiveGameBridge | None = None,
         timeout_sec: float = 8.0,
         protected_sessions: set[str] | None = None,
+        allow_cheats: bool = False,
     ) -> None:
         self.host = host
         self.port = port
@@ -148,6 +152,7 @@ class McpLiveGameBridge:
         self.game_dir = _resolve_game_dir(game_dir)
         self.frm_bridge = frm_bridge
         self.timeout_sec = timeout_sec
+        self.allow_cheats = allow_cheats
         discovered = (
             set(protected_sessions)
             if protected_sessions is not None
@@ -243,6 +248,12 @@ class McpLiveGameBridge:
         arguments: dict[str, Any] | None = None,
         timeout_sec: float | None = None,
     ) -> tuple[Any, bool, float]:
+        if not self.allow_cheats and name in ("give_item", "set_phase", "teleport_player"):
+            return (
+                {"error": f"Cheat/teleport RPC '{name}' is disabled (allow_cheats=False)"},
+                True,
+                0.0,
+            )
         self._ensure_initialized()
         rpc_res, latency_ms = self.rpc(
             "tools/call",
@@ -251,6 +262,10 @@ class McpLiveGameBridge:
         )
         payload, is_err = _unwrap_mcp_tool_result(rpc_res)
         return payload, is_err, latency_ms
+
+    def get_player_inventory_raw(self) -> tuple[Any, bool, float]:
+        """Fetch detailed live player inventory slots via SatisfactoryMCP `get_player_inventory`."""
+        return self.call_tool("get_player_inventory", {})
 
     def is_online(self) -> bool:
         try:
@@ -334,6 +349,11 @@ class McpLiveGameBridge:
         return sockets
 
     def give_items(self, item_id_or_name: str, count: int) -> ActionResult:
+        if not self.allow_cheats:
+            return ActionResult.failure(
+                BridgeErrorCode.INVALID_TARGET,
+                "Cheat RPC 'give_item' is disabled (allow_cheats=False)",
+            )
         candidates: list[str] = []
         if item_id_or_name in ITEM_CLASS_QUERY_MAP:
             candidates.append(ITEM_CLASS_QUERY_MAP[item_id_or_name])
@@ -381,6 +401,12 @@ class McpLiveGameBridge:
         return WorldSnapshot(tick=self._req_id, player=player)
 
     def move_to(self, target: Vec3, tolerance: float = 2.0) -> ActionResult:
+        if not self.allow_cheats:
+            return ActionResult.failure(
+                BridgeErrorCode.CONNECTION_ERROR,
+                "Teleport RPC 'teleport_player' is disabled in no-cheat mode (allow_cheats=False); "
+                "SatisfactoryMCP v1.2.0 exposes no physical walking RPC",
+            )
         try:
             safe_z = target.z
             try:
@@ -503,6 +529,26 @@ class McpLiveGameBridge:
             rec_res = self.set_recipe(entity_id, recipe_id)
             recipe_payload = rec_res.model_dump()
 
+        node_claim_payload: Any = None
+        if building_type == "miner_mk1":
+            try:
+                claim_res, claim_err, claim_ms = self.call_tool(
+                    "resource_node",
+                    {
+                        "x": placed_pos.x,
+                        "y": placed_pos.y,
+                        "radius_m": 25.0,
+                        "fix_miner": True,
+                    },
+                )
+                node_claim_payload = {
+                    "ok": not claim_err,
+                    "latency_ms": claim_ms,
+                    "raw": claim_res,
+                }
+            except Exception as exc:
+                node_claim_payload = {"ok": False, "error": str(exc)}
+
         return ActionResult.success(
             message=(
                 f"Built {payload.get('built', used_query)} ({entity_id}) "
@@ -514,6 +560,7 @@ class McpLiveGameBridge:
                 "position": placed_pos.model_dump(),
                 "raw": payload,
                 "recipe_result": recipe_payload,
+                "resource_node_claim": node_claim_payload,
             },
         )
 
@@ -697,7 +744,7 @@ class McpLiveGameBridge:
     def _not_supported(self, action: str) -> ActionResult:
         return ActionResult.failure(
             BridgeErrorCode.CONNECTION_ERROR,
-            f"Action {action!r} is not exposed by SatisfactoryMCP v1.1.0",
+            f"Action {action!r} is not exposed by SatisfactoryMCP v1.2.0 (requires Phase 2b SML C++ RPC)",
         )
 
     def harvest_node(self, node_id: str, count: int = 10) -> ActionResult:
@@ -737,6 +784,12 @@ class McpLiveGameBridge:
 
     def launch_milestone(self) -> ActionResult:
         return self._not_supported("launch_milestone")
+
+    def equip_item(self, item_id: str) -> ActionResult:
+        return self._not_supported("equip_item")
+
+    def engage_creature(self, creature_id: str) -> ActionResult:
+        return self._not_supported("engage_creature")
 
     def step_simulation(self, duration_sec: float = 1.0) -> WorldSnapshot:
         time.sleep(min(max(0.0, duration_sec), 10.0))

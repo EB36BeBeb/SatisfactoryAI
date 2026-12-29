@@ -108,9 +108,9 @@ def test_satisfactory_toolkit_schemas_callables_and_dispatch() -> None:
     anthropic_schemas = kit.anthropic_tool_schemas()
     callables = kit.callable_tools()
 
-    assert len(openai_schemas) == 12
-    assert len(anthropic_schemas) == 12
-    assert len(callables) == 12
+    assert len(openai_schemas) == 14
+    assert len(anthropic_schemas) == 14
+    assert len(callables) == 14
 
     openai_names = [s["function"]["name"] for s in openai_schemas]
     anthropic_names = [s["name"] for s in anthropic_schemas]

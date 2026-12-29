@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import string
 import subprocess
 import sys
 import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Any, Literal
 
@@ -19,6 +21,7 @@ from satisfactory_ai.bridge.save_guard import SaveFileGuard
 FICSIT_CLI_LATEST_API = (
     "https://api.github.com/repos/satisfactorymodding/ficsit-cli/releases/latest"
 )
+SATISFACTORY_MCP_V12_ZIP_URL = "https://github.com/ksooad/satisfactory-mcp/releases/download/v1.2.0/SatisfactoryMCP-Windows.zip"
 
 SHIPPING_CANDIDATES: list[tuple[Literal["steam", "egs", "unknown"], Path]] = [
     ("steam", Path(r"Engine\Binaries\Win64\FactoryGameSteam-Win64-Shipping.exe")),
@@ -175,10 +178,25 @@ def run_doctor(game_dir: str | Path | None = None) -> dict[str, Any]:
         token_found = (
             any(install.mods_dir.rglob("mcp_token.txt")) if install.mods_dir.is_dir() else False
         )
+        mcp_version: str | None = None
+        if mcp is not None:
+            uplugin = mcp / "SatisfactoryMCP.uplugin"
+            if uplugin.is_file():
+                try:
+                    uplugin_data = json.loads(uplugin.read_text(encoding="utf-8", errors="ignore"))
+                    mcp_version = (
+                        str(
+                            uplugin_data.get("SemVersion") or uplugin_data.get("VersionName") or ""
+                        ).strip()
+                        or None
+                    )
+                except Exception:
+                    mcp_version = None
         report["mods"] = {
             "SML": sml is not None,
             "FicsitRemoteMonitoring": frm is not None,
             "SatisfactoryMCP": mcp is not None,
+            "mcp_version": mcp_version,
             "mcp_token_present": token_found,
         }
         report["ready_for_live_api"] = all([sml is not None, frm is not None, mcp is not None])
@@ -231,6 +249,72 @@ def _download_ficsit_cli(dest_exe: Path) -> Path:
     with urllib.request.urlopen(dl_req, timeout=60.0) as resp:
         dest_exe.write_bytes(resp.read())
     return dest_exe
+
+
+def upgrade_satisfactory_mcp_v12(
+    game_dir: str | Path | None = None,
+    tools_dir: Path = Path("tools"),
+) -> dict[str, Any]:
+    """Overlay SatisfactoryMCP v1.2.0 Windows release binaries while preserving mcp_token.txt/mcp.ini."""
+    install = detect_satisfactory_install(game_dir)
+    mcp_dir = install.mods_dir / "SatisfactoryMCP"
+    mcp_dir.mkdir(parents=True, exist_ok=True)
+
+    zip_path = tools_dir / "SatisfactoryMCP-v1.2.0.zip"
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    if not zip_path.is_file():
+        print(f"[Deploy] Downloading SatisfactoryMCP v1.2.0 -> {zip_path} ...")
+        req = urllib.request.Request(
+            SATISFACTORY_MCP_V12_ZIP_URL,
+            headers={"User-Agent": "SatisfactoryAI-Deploy"},
+        )
+        with urllib.request.urlopen(req, timeout=60.0) as resp:
+            zip_path.write_bytes(resp.read())
+
+    preserved: dict[str, bytes] = {}
+    for fname in ("mcp_token.txt", "mcp.ini"):
+        fpath = mcp_dir / fname
+        if fpath.is_file():
+            preserved[fname] = fpath.read_bytes()
+
+    extracted_files: list[str] = []
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        members = zf.infolist()
+        file_members = [m for m in members if not m.is_dir()]
+        has_root_prefix = bool(file_members) and all(
+            m.filename.replace("\\", "/").startswith("SatisfactoryMCP/") for m in file_members
+        )
+        for member in file_members:
+            rel = member.filename.replace("\\", "/")
+            if has_root_prefix:
+                rel = rel[len("SatisfactoryMCP/") :]
+            if not rel or rel in ("mcp_token.txt", "mcp.ini"):
+                continue
+            dest = mcp_dir / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(member, "r") as src, dest.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+            extracted_files.append(rel)
+
+    for fname, raw in preserved.items():
+        (mcp_dir / fname).write_bytes(raw)
+
+    uplugin = mcp_dir / "SatisfactoryMCP.uplugin"
+    version = None
+    if uplugin.is_file():
+        try:
+            uplugin_data = json.loads(uplugin.read_text(encoding="utf-8", errors="ignore"))
+            version = uplugin_data.get("SemVersion") or uplugin_data.get("VersionName")
+        except Exception:
+            version = None
+
+    return {
+        "ok": version == "1.2.0" and len(extracted_files) > 0,
+        "mcp_dir": str(mcp_dir),
+        "mcp_version": version,
+        "extracted_files": extracted_files,
+        "preserved_files": sorted(preserved.keys()),
+    }
 
 
 def setup_mods(
@@ -293,6 +377,12 @@ def setup_mods(
     print(f"[Deploy] Running ficsit-cli apply for {install.game_dir} ...")
     subprocess.run(cmd, check=True)
 
+    mcp_upgrade: dict[str, Any] = {"ok": False}
+    try:
+        mcp_upgrade = upgrade_satisfactory_mcp_v12(game_dir=install.game_dir, tools_dir=tools_dir)
+    except Exception as exc:
+        mcp_upgrade = {"ok": False, "warning": f"v1.2.0 overlay skipped: {exc}"}
+
     sml = _find_mod_dir(install.mods_dir, "SML")
     frm = _find_mod_dir(install.mods_dir, "FicsitRemoteMonitoring")
     mcp = _find_mod_dir(install.mods_dir, "SatisfactoryMCP")
@@ -305,4 +395,5 @@ def setup_mods(
             "FicsitRemoteMonitoring": str(frm) if frm else None,
             "SatisfactoryMCP": str(mcp) if mcp else None,
         },
+        "mcp_v12_upgrade": mcp_upgrade,
     }

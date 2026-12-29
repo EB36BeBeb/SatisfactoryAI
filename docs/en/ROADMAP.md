@@ -21,13 +21,18 @@
 - [x] Dynamic session discovery + SHA-256 `SaveFileGuard` and minimized background `live-test` (zero OS input hijacking)
 - [x] Verified 5–30 ms live actuation via `McpLiveGameBridge` + `FrmLiveGameBridge` (character teleport, building placement, multi-locale recipe setting, power wiring, conveyor belt routing, dismantling)
 - [x] Cross-PC Steam custom-drive / Epic Games auto-detection (`deploy.py`, `satisfactory-ai doctor`) and split-host SSH tunnel support
-- [x] Vendor-agnostic `SatisfactoryToolkit` (OpenAI / Anthropic / Python Callables / `invoke_tool`), `plan --json`, offline example, `AGENTS.md`, and JA/EN documentation
+- [x] Automatic `SatisfactoryMCP v1.2.0` overlay (`resource_node(fix_miner=True)`, `wire_chain`), FRM `/getCreatures` & `/getStorageInv` telemetry, threat-avoiding A\*, combat/tactical retreat skills, and strict no-cheat Tier 1 verification (`satisfactory-ai tier1-verify`)
+- [x] Vendor-agnostic `SatisfactoryToolkit` (14 tools), `plan --json`, offline example, `AGENTS.md`, JA/EN docs, and full-game Phase 2b handoff spec
 
 ---
 
-## Phase 2b: Extended Live RPCs (Manual Harvest, Fuel Transfer & HUB Pod Launch)
+## Phase 2b: SML C++ Plugin Extension — Complete Tier 0 → Phase 5 Ending Coverage (Handoff Ready)
 
-- [ ] Extend live write RPCs (via custom SML C++ plugin per `docs/en/BRIDGE_PROTOCOL.md` or upstream SatisfactoryMCP extensions) to cover `harvest_node`, `hand_craft`, `transfer_to_building`, `submit_milestone_items`, and `launch_milestone`
+> See **[Phase 2b C++ Plugin Handoff Spec (`docs/en/PHASE2B_PLUGIN_SPEC.md`)](PHASE2B_PLUGIN_SPEC.md)** for the full 115-NativeClass audit, SML 3.12 header-drift guardrails, and 18-RPC implementation blueprint.
+
+- [ ] **P0 (Early Game → Phase 1 / 7 RPCs)**: `player_move`, `harvest_world`, `hand_craft`, `transfer_inventory`, `manage_equipment`, `combat_and_demolition`, `hub_and_elevator`
+- [ ] **P1 (Mid-Game Fluids, Lifts & Smart Logistics / 6 RPCs)**: `build_pipeline` (`UFGPipeConnectionComponentBase` support), `build_lift_or_hypertube`, `claim_extractor_site` (incl. Nitrogen fracking wells), `configure_machine` (exact Alternate Recipe class, clock speed, Somersloop), `configure_smart_splitter`, `power_circuit_control` (`ResetFuse`)
+- [ ] **P2 (Late-Game MAM, Trains, Drones & Quantum Phase 5 / 5 RPCs)**: `mam_and_hard_drive`, `awesome_shop_and_depot`, `build_railway_and_consist` (`Load`/`Unload` toggle), `configure_drone_and_truck`, `configure_portal_and_blueprint`
 
 ---
 

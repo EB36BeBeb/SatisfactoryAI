@@ -466,3 +466,98 @@ class SkillLibrary:
             summary=launch.message,
             details=launch.payload,
         )
+
+    # ------------------------------------------------------------------
+    # Skill 6: Enemy Threat Assessment, Tactical Retreat & Melee Combat
+    # ------------------------------------------------------------------
+
+    def respond_to_threats(
+        self,
+        near_position: Vec3 | None = None,
+        radius_m: float = 35.0,
+        retreat_hp_threshold: float = 30.0,
+    ) -> SkillResult:
+        """Detect hostile creatures near target area; tactically retreat if low HP or engage with Xeno-Zapper."""
+        snap = self.bridge.get_world_snapshot()
+        center = near_position or snap.player.position
+        hostiles = [
+            c
+            for c in snap.creatures
+            if c.is_hostile and c.health > 0 and center.distance_2d(c.position) <= radius_m
+        ]
+        if not hostiles:
+            return SkillResult(
+                ok=True,
+                skill_name="respond_to_threats",
+                summary=f"Area clear of hostile creatures within {radius_m:.0f}m",
+                details={"action": "clear", "eliminated": []},
+            )
+
+        hostiles.sort(key=lambda c: snap.player.position.distance_2d(c.position))
+        if snap.player.health <= retreat_hp_threshold:
+            nearest = hostiles[0]
+            dx = snap.player.position.x - nearest.position.x
+            dy = snap.player.position.y - nearest.position.y
+            norm = math.hypot(dx, dy) or 1.0
+            retreat_target = Vec3(
+                x=snap.player.position.x + (dx / norm) * 35.0,
+                y=snap.player.position.y + (dy / norm) * 35.0,
+                z=snap.player.position.z,
+            )
+            mv = self.bridge.move_to(retreat_target)
+            return SkillResult(
+                ok=mv.ok,
+                skill_name="respond_to_threats",
+                summary=(
+                    f"Low HP ({snap.player.health:.1f}): tactical retreat away from "
+                    f"{nearest.species} ({nearest.creature_id})"
+                ),
+                details={
+                    "action": "tactical_retreat",
+                    "retreat_target": retreat_target.model_dump(),
+                    "move_result": mv.model_dump(mode="json"),
+                },
+            )
+
+        if snap.player.equipped_item != "xeno_zapper":
+            eq = self.bridge.equip_item("xeno_zapper")
+            if not eq.ok:
+                return SkillResult(
+                    ok=False,
+                    skill_name="respond_to_threats",
+                    summary=f"Cannot equip weapon against {len(hostiles)} hostile(s): {eq.message}",
+                    details={
+                        "action": "equip_failed",
+                        "hostiles_detected": [c.model_dump() for c in hostiles],
+                        "error_code": eq.code.value,
+                    },
+                )
+
+        eliminated: list[str] = []
+        combat_logs: list[dict[str, Any]] = []
+        for target in hostiles:
+            res = self.bridge.engage_creature(target.creature_id)
+            combat_logs.append(res.model_dump(mode="json"))
+            if not res.ok:
+                return SkillResult(
+                    ok=False,
+                    skill_name="respond_to_threats",
+                    summary=f"Combat failed against {target.creature_id}: {res.message}",
+                    details={
+                        "action": "combat_failed",
+                        "eliminated": eliminated,
+                        "combat_logs": combat_logs,
+                    },
+                )
+            eliminated.append(target.creature_id)
+
+        return SkillResult(
+            ok=True,
+            skill_name="respond_to_threats",
+            summary=f"Neutralized {len(eliminated)} hostile creature(s) with Xeno-Zapper",
+            details={
+                "action": "eliminated_hostiles",
+                "eliminated": eliminated,
+                "combat_logs": combat_logs,
+            },
+        )

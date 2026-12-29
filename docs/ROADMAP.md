@@ -21,13 +21,18 @@
 - [x] 動的セッション自動発見 + SHA-256 整合性検証 `SaveFileGuard` およびバックグラウンド最小化 `live-test`（OS 入力奪取ゼロ）
 - [x] `McpLiveGameBridge` + `FrmLiveGameBridge` による 5〜30 ms 実ゲーム操作検証（キャラクター移動・製錬機建設・多言語レシピ設定・送電線・コンベアベルト・解体）
 - [x] Steam カスタムドライブ / Epic Games 自動検出（`deploy.py`, `satisfactory-ai doctor`）およびリモート SSH トンネル分離運用対応
-- [x] 独自 LLM 組み込み用 `SatisfactoryToolkit`（OpenAI / Anthropic / Python Callables / `invoke_tool`）、`plan --json`、実行可能デモ、`AGENTS.md` および日英ドキュメント整備
+- [x] `SatisfactoryMCP v1.2.0` 自動オーバーレイ（`resource_node(fix_miner=True)`・`wire_chain`）、FRM `/getCreatures`・`/getStorageInv` 連携、脅威回避 A\*、戦闘/戦術撤退スキル、ノーチート Tier 1 検証 (`satisfactory-ai tier1-verify`)
+- [x] 独自 LLM 組み込み用 `SatisfactoryToolkit`（14ツール）、`plan --json`、実行可能デモ、`AGENTS.md`、日英ドキュメントおよび Phase 2b 全設備引き継ぎ仕様書整備
 
 ---
 
-## Phase 2b: SML C++ 書き込み拡張（手作業採集・燃料投入・HUB 納品 API）
+## Phase 2b: SML C++ プラグイン拡張 — Tier 0 〜 Phase 5 エンディング全設備完全対応（引き継ぎ対象）
 
-- [ ] `docs/BRIDGE_PROTOCOL.md` の TCP JSON-RPC 拡張を実装する SML C++ プラグイン（または SatisfactoryMCP への PR/拡張）により、`harvest_node`・`hand_craft`・`transfer_to_building`・`submit_milestone_items`・`launch_milestone` まで完全 API 化
+> 詳細な全 115 NativeClass 監査・クラッシュ回避規約・18 RPC ブループリントは **[Phase 2b C++ プラグイン引き継ぎ仕様書 (`docs/PHASE2B_PLUGIN_SPEC.md`)](PHASE2B_PLUGIN_SPEC.md)** を参照してください。
+
+- [ ] **P0（序盤〜Phase 1 / 7 RPC）**: `player_move`, `harvest_world`, `hand_craft`, `transfer_inventory`, `manage_equipment`, `combat_and_demolition`, `hub_and_elevator`
+- [ ] **P1（中盤 流体・垂直輸送・スマート物流 / 6 RPC）**: `build_pipeline`（`UFGPipeConnectionComponentBase` 対応）, `build_lift_or_hypertube`, `claim_extractor_site`（窒素ガス資源井含む）, `configure_machine`（代替レシピ厳密指定・クロック・サマースループ）, `configure_smart_splitter`, `power_circuit_control`（`ResetFuse`）
+- [ ] **P2（終盤 MAM・列車・ドローン・量子 Phase 5 / 5 RPC）**: `mam_and_hard_drive`, `awesome_shop_and_depot`, `build_railway_and_consist`（`Load`/`Unload` 切替）, `configure_drone_and_truck`, `configure_portal_and_blueprint`
 
 ---
 

@@ -186,6 +186,12 @@ class SmlSocketBridgeClient:
     def launch_milestone(self) -> ActionResult:
         return self._call_action("hub.launch_pod")
 
+    def equip_item(self, item_id: str) -> ActionResult:
+        return self._call_action("player.equip_item", {"item_id": item_id})
+
+    def engage_creature(self, creature_id: str) -> ActionResult:
+        return self._call_action("combat.engage_creature", {"creature_id": creature_id})
+
     def step_simulation(self, duration_sec: float = 1.0) -> WorldSnapshot:
         raw = self._rpc("world.wait_and_snapshot", {"duration_sec": duration_sec})
         return WorldSnapshot.model_validate(raw)

@@ -13,6 +13,7 @@ from satisfactory_ai.bridge import win32_input
 from satisfactory_ai.bridge.protocol import ActionResult, BridgeErrorCode
 from satisfactory_ai.bridge.save_guard import SaveFileGuard
 from satisfactory_ai.domain.entities import (
+    CreatureState,
     NodePurity,
     PlacedBuildingState,
     PlayerState,
@@ -43,6 +44,9 @@ ITEM_CLASS_MAP: dict[str, str] = {
     "Desc_Rotor_C": "rotor",
     "Desc_ModularFrame_C": "modular_frame",
     "Desc_SpaceElevatorPart_1_C": "smart_plating",
+    "BP_EquipmentDescriptorShockShank_C": "xeno_zapper",
+    "Equip_ShockShank_C": "xeno_zapper",
+    "Desc_HUBParts_C": "hub_parts",
 }
 
 ITEM_NAME_FALLBACK: dict[str, str] = {
@@ -71,13 +75,32 @@ BUILDING_CLASS_MAP: dict[str, str] = {
 }
 
 MILESTONE_NAME_MAP: dict[str, str] = {
+    "base building": "tier1_base_building",
+    "tier 1 - base building": "tier1_base_building",
     "logistics": "tier1_logistics",
     "tier 1 - logistics": "tier1_logistics",
+    "field research": "tier1_field_research",
+    "tier 1 - field research": "tier1_field_research",
     "part assembly": "tier2_part_assembly",
     "tier 2 - part assembly": "tier2_part_assembly",
     "logistics mk.2": "tier2_logistics_mk2",
     "tier 2 - logistics mk.2": "tier2_logistics_mk2",
 }
+
+
+def _classify_creature(class_name: str) -> tuple[str, bool]:
+    low = class_name.lower()
+    if "hog" in low:
+        return "hog", True
+    if "spitter" in low:
+        return "spitter", True
+    if "hatcher" in low or "crab" in low:
+        return "hatcher", True
+    if "stinger" in low:
+        return "stinger", True
+    if any(k in low for k in ("giraffe", "bird", "rabbit", "doggo", "manta")):
+        return "passive", False
+    return "unknown", False
 
 
 def map_item_class(class_name: str, display_name: str = "") -> str:
@@ -294,6 +317,73 @@ class FrmLiveGameBridge:
                     status_reason="producing" if is_prod else "idle",
                 )
 
+        # Storage inventories (populates real conveyor output buffers on Storage Containers)
+        try:
+            storages = self.get_json("getStorageInv")
+        except Exception:
+            storages = []
+        if isinstance(storages, list):
+            for idx, entry in enumerate(storages):
+                b_type = map_building_class(str(entry.get("ClassName", ""))) or "storage_container"
+                bld_id = str(entry.get("ID") or f"frm_{b_type}_{idx}")
+                stored: dict[str, int] = {}
+                for inv in entry.get("inventories") or []:
+                    for item in inv.get("Items") or inv.get("Inventory") or []:
+                        amt = int(item.get("Amount", 0))
+                        if amt <= 0:
+                            continue
+                        iid = map_item_class(
+                            str(item.get("ClassName", "")), str(item.get("Name", ""))
+                        )
+                        stored[iid] = stored.get(iid, 0) + amt
+                if bld_id in buildings_by_id:
+                    buildings_by_id[bld_id].output_buffer = stored
+                else:
+                    loc = entry.get("location") or {}
+                    pos = Vec3.from_ue_cm(
+                        float(loc.get("x", 0.0)),
+                        float(loc.get("y", 0.0)),
+                        float(loc.get("z", 0.0)),
+                    )
+                    buildings_by_id[bld_id] = PlacedBuildingState(
+                        building_id=bld_id,
+                        building_type=b_type,
+                        transform=Transform(
+                            position=pos, yaw_deg=float(loc.get("rotation", 0.0)) % 360.0
+                        ),
+                        output_buffer=stored,
+                        status_reason="storage",
+                    )
+
+        # Live wildlife & hostile creatures
+        creatures: list[CreatureState] = []
+        try:
+            raw_creatures = self.get_json("getCreatures")
+        except Exception:
+            raw_creatures = []
+        if isinstance(raw_creatures, list):
+            for idx, entry in enumerate(raw_creatures):
+                cls_name = str(entry.get("ClassName", ""))
+                species, is_hostile = _classify_creature(cls_name)
+                loc = entry.get("location") or {}
+                pos = Vec3.from_ue_cm(
+                    float(loc.get("x", 0.0)),
+                    float(loc.get("y", 0.0)),
+                    float(loc.get("z", 0.0)),
+                )
+                creatures.append(
+                    CreatureState(
+                        creature_id=str(entry.get("ID") or f"frm_creature_{idx}"),
+                        species=species,
+                        class_name=cls_name,
+                        state=str(entry.get("State", "CS_Default")),
+                        is_hostile=is_hostile,
+                        health=float(entry.get("Health", 20.0)),
+                        max_health=float(entry.get("MaxHealth", 20.0)),
+                        position=pos,
+                    )
+                )
+
         # Power circuits
         total_cap = 0.0
         total_cons = 0.0
@@ -335,6 +425,7 @@ class FrmLiveGameBridge:
                 max_demand_mw=round(max_demand, 2),
                 is_tripped=tripped,
             ),
+            creatures=creatures,
             completed_milestones=completed,
         )
 
@@ -548,6 +639,12 @@ class FrmLiveGameBridge:
 
     def launch_milestone(self) -> ActionResult:
         return self._unsupported("launch_milestone")
+
+    def equip_item(self, item_id: str) -> ActionResult:
+        return self._unsupported("equip_item")
+
+    def engage_creature(self, creature_id: str) -> ActionResult:
+        return self._unsupported("engage_creature")
 
     def step_simulation(self, duration_sec: float = 1.0) -> WorldSnapshot:
         time.sleep(min(max(0.0, duration_sec), 10.0))

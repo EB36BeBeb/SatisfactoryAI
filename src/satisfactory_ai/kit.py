@@ -291,6 +291,40 @@ _TOOL_SPECS: list[dict[str, Any]] = [
             "required": ["item_id"],
         },
     },
+    {
+        "name": "equip_item",
+        "description": "Equip a tool or weapon from the player inventory (e.g. 'xeno_zapper').",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "item_id": {
+                    "type": "string",
+                    "description": "Catalog item_id to equip (e.g. 'xeno_zapper').",
+                }
+            },
+            "required": ["item_id"],
+        },
+    },
+    {
+        "name": "respond_to_threats",
+        "description": (
+            "Assess hostile creatures near (near_x, near_y) within radius_m; tactically retreat "
+            "if player HP is critical, or equip Xeno-Zapper and neutralize hostile threats."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "near_x": {"type": "number", "description": "Optional center X in meters."},
+                "near_y": {"type": "number", "description": "Optional center Y in meters."},
+                "radius_m": {
+                    "type": "number",
+                    "description": "Threat scan radius in meters.",
+                    "default": 35.0,
+                },
+            },
+            "required": [],
+        },
+    },
 ]
 
 
@@ -341,6 +375,8 @@ class SatisfactoryToolkit:
             }
             for n in unoccupied[: max(0, int(max_nearest_nodes))]
         ]
+        hostiles = [c for c in snap.creatures if c.is_hostile and c.health > 0]
+        hostiles.sort(key=lambda c: snap.player.position.distance_2d(c.position))
         return {
             "ok": True,
             "tick": snap.tick,
@@ -349,6 +385,7 @@ class SatisfactoryToolkit:
                 "position": snap.player.position.model_dump(),
                 "yaw_deg": snap.player.yaw_deg,
                 "health": snap.player.health,
+                "equipped_item": snap.player.equipped_item,
                 "inventory": dict(sorted(snap.player.inventory.items())),
             },
             "power_grid": snap.power_grid.model_dump(),
@@ -359,6 +396,18 @@ class SatisfactoryToolkit:
             "active_milestone_id": snap.active_milestone_id,
             "milestone_submitted": dict(snap.milestone_submitted),
             "nearest_unoccupied_nodes": nearest_nodes,
+            "hostile_creatures_count": len(hostiles),
+            "nearest_hostiles": [
+                {
+                    "creature_id": c.creature_id,
+                    "species": c.species,
+                    "state": c.state,
+                    "health": c.health,
+                    "position": c.position.model_dump(),
+                    "distance_m": round(snap.player.position.distance_2d(c.position), 2),
+                }
+                for c in hostiles[:5]
+            ],
         }
 
     def plan_production(
@@ -578,6 +627,21 @@ class SatisfactoryToolkit:
                 },
             )
 
+        def equip_item(item_id: str) -> dict[str, Any]:
+            """Equip a tool or weapon from the player inventory (e.g. 'xeno_zapper')."""
+            return self.invoke_tool("equip_item", {"item_id": item_id})
+
+        def respond_to_threats(
+            near_x: float | None = None,
+            near_y: float | None = None,
+            radius_m: float = 35.0,
+        ) -> dict[str, Any]:
+            """Detect hostile creatures near (near_x, near_y) and retreat or engage with Xeno-Zapper."""
+            return self.invoke_tool(
+                "respond_to_threats",
+                {"near_x": near_x, "near_y": near_y, "radius_m": radius_m},
+            )
+
         return [
             get_world_summary,
             plan_production_chain,
@@ -591,6 +655,8 @@ class SatisfactoryToolkit:
             dismantle_building,
             ensure_power_capacity,
             build_planned_factory,
+            equip_item,
+            respond_to_threats,
         ]
 
     # ------------------------------------------------------------------
@@ -726,6 +792,20 @@ class SatisfactoryToolkit:
                     "belt_count": len(layout.belts),
                 }
                 return out
+
+            if name == "equip_item":
+                res = self.bridge.equip_item(item_id=str(args["item_id"]))
+                return res.model_dump(mode="json")
+
+            if name == "respond_to_threats":
+                near_pos: Vec3 | None = None
+                if args.get("near_x") is not None and args.get("near_y") is not None:
+                    near_pos = Vec3(x=float(args["near_x"]), y=float(args["near_y"]), z=0.0)
+                skill_res = self.skills.respond_to_threats(
+                    near_position=near_pos,
+                    radius_m=float(args.get("radius_m", 35.0)),
+                )
+                return skill_res.model_dump(mode="json")
 
             return {
                 "ok": False,

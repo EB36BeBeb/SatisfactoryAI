@@ -26,10 +26,11 @@ Determine which environment you are running in and follow the matching path.
    ```bash
    cp .env.example .env   # PowerShell: Copy-Item .env.example .env
    ```
-3. Run offline verification (all 3 must exit `0`):
+3. Run offline verification (all 4 must exit `0`):
    ```bash
    uv run pytest -v
    uv run satisfactory-ai plan --item smart_plating --rate 2.0 --json
+   uv run satisfactory-ai tier1-verify --skip-live
    uv run python examples/custom_llm_integration.py
    ```
 4. Done. Your custom LLM can immediately develop against `SatisfactoryToolkit.from_mode("mock")`.
@@ -49,11 +50,12 @@ Determine which environment you are running in and follow the matching path.
      ```powershell
      uv run satisfactory-ai setup-mods
      ```
-     (Downloads `ficsit-cli` to `tools/ficsit.exe` and installs `SML`, `FicsitRemoteMonitoring`, and `SatisfactoryMCP`.)
+     (Downloads `ficsit-cli` to `tools/ficsit.exe`, installs `SML` + `FicsitRemoteMonitoring` + `SatisfactoryMCP`, and overlays `SatisfactoryMCP v1.2.0` from GitHub Release.)
    - `save_guard.protected_sessions`: Lists every pre-existing user save/blueprint session discovered automatically on this PC. Never load or alter these sessions.
-3. Ensure no Satisfactory game window is currently running, then run the background live verification:
+3. Ensure no Satisfactory game window is currently running, then run the background live verifications:
    ```powershell
-   uv run satisfactory-ai live-test
+   uv run satisfactory-ai live-test       # API protocol smoke test (allow_cheats=True sandbox)
+   uv run satisfactory-ai tier1-verify    # Strict no-cheat Tier 1 sim + live pure-API audit (allow_cheats=False)
    ```
    What `live-test` verifies automatically:
    - Hashes every existing save/blueprint file under `%LOCALAPPDATA%\FactoryGame\Saved\SaveGames` (SHA-256).
@@ -117,7 +119,7 @@ python_tools    = kit.callable_tools()          # list[Callable] -> LangGraph / 
 result = kit.invoke_tool("get_world_summary", {"max_nearest_nodes": 6})
 ```
 
-All 12 registered tool names:
+All 14 registered tool names:
 1. `get_world_summary`
 2. `plan_production_chain`
 3. `compile_factory_layout`
@@ -128,8 +130,10 @@ All 12 registered tool names:
 8. `connect_conveyor`
 9. `connect_power`
 10. `dismantle_building`
-11. `ensure_power_capacity` *(full support in `mock`; partial in `mcp` v1.1.0 since hand-harvest/craft/fuel-transfer RPCs are not exposed)*
-12. `build_planned_factory` *(full support in `mock`; partial in `mcp` v1.1.0 when inventory BOM is not pre-stocked)*
+11. `ensure_power_capacity` *(full support in `mock`; partial in `mcp` v1.2.0 until Phase 2b `transfer_inventory`/`harvest_world` RPCs are added)*
+12. `build_planned_factory` *(full support in `mock`; partial in `mcp` v1.2.0 when inventory BOM is not pre-stocked)*
+13. `equip_item` *(full support in `mock`; Phase 2b `manage_equipment` RPC for live)*
+14. `respond_to_threats` *(live `/getCreatures` detection + threat-avoiding A\* active; combat strike requires Phase 2b `combat_and_demolition` RPC)*
 
 ### Pattern B — Swap Only the Brain (`StrategicPlanner` Protocol)
 
@@ -187,3 +191,15 @@ Supported `AgentDirective.intent` values:
 - `examples/custom_llm_integration.py` — Runnable offline BYO-LLM demo (Patterns A & B)
 - `docs/DEPLOYMENT.md` / `docs/en/DEPLOYMENT.md` — Full deployment guide (JA / EN)
 - `docs/LLM_INTEGRATION.md` / `docs/en/LLM_INTEGRATION.md` — Full BYO-LLM guide (JA / EN)
+- `docs/PHASE2B_PLUGIN_SPEC.md` / `docs/en/PHASE2B_PLUGIN_SPEC.md` — Complete Phase 2b C++ plugin handoff spec covering Tier 0 → Space Elevator Phase 5 Ending (JA / EN)
+
+---
+
+## 5. Phase 2b C++ Plugin Handoff (For Agents on a Build Machine with VS 2022 + CSS UE 5.6)
+
+`SatisfactoryMCP v1.2.0` (`ksooad/satisfactory-mcp`, MIT) covers native hologram building, conveyor belts, power wiring, localized recipes, and Miner node binding (`resource_node(fix_miner=True)`), **but does NOT expose non-cheat pure-API RPCs for physical walking, harvesting, hand-crafting, fuel/storage transfer, multi-slot equipment/combat, HUB/Space Elevator delivery, fluid pipelines (`UFGPipeConnectionComponentBase`), vertical lifts, alternate recipe class matching, Smart Splitters, power fuse reset, MAM/Hard Drives, or Train/Drone configuration**.
+
+If you are running on a Windows build machine with ~45–65 GB free disk space (VS 2022 C++ + CSS UE 5.6 + SML 3.12 Starter Project):
+1. Read `docs/en/PHASE2B_PLUGIN_SPEC.md` (or Japanese `docs/PHASE2B_PLUGIN_SPEC.md`) for the complete **18-RPC blueprint (P0 Early Game [7] → P1 Fluids/Logistics [6] → P2 Endgame Trains/Drones/Nuclear/Quantum Phase 5 [5])** and SML 3.12 header-drift reflection guardrails.
+2. Fork `https://github.com/ksooad/satisfactory-mcp`, implement P0 first in `Source/SatisfactoryMCP/Private/McpTools.cpp`, package with `RunUAT.bat PackagePlugin -DLCName=SatisfactoryMCP -clientconfig=Shipping -platform=Win64 -nocompileeditor`, and wire the new RPCs into `src/satisfactory_ai/bridge/mcp_bridge.py`.
+3. Verify end-to-end no-cheat clear via `uv run satisfactory-ai tier1-verify`.

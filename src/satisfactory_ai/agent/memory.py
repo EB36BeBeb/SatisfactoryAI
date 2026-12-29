@@ -143,7 +143,10 @@ class EpisodicWorldMemory:
         ordered = [
             m.id
             for m in sorted(catalog.milestones.values(), key=lambda x: x.tier)
-            if m.tier <= goal.tier and m.id not in completed and m.id != goal_milestone_id
+            if m.tier <= goal.tier
+            and m.id not in completed
+            and m.id != goal_milestone_id
+            and m.required_for_progression
         ]
         ordered.append(goal_milestone_id)
         return ordered

@@ -50,7 +50,7 @@ flowchart TB
 
 ### Pattern A: `SatisfactoryToolkit` Tool-Calling Facade (Most General · Recommended)
 
-Attach **12 standardized tools** directly to your LLM tool-calling loop.
+Attach **14 standardized tools** directly to your LLM tool-calling loop.
 
 #### A-1. OpenAI SDK / Ollama / vLLM / OpenAI-Compatible Endpoints
 
@@ -244,24 +244,26 @@ skills = SkillLibrary(bridge, catalog)
 
 ---
 
-## 3. `SatisfactoryToolkit` Tool Reference (12 Tools)
+## 3. `SatisfactoryToolkit` Tool Reference (14 Tools)
 
 | Tool Name | Layer | Key Arguments | Purpose | Mock | Live (`mcp`) |
 | --- | --- | --- | --- | :---: | :---: |
-| `get_world_summary` | Observe | `max_nearest_nodes` | Compact player, inventory, power grid, building counts & nearest free nodes | Yes | Yes |
+| `get_world_summary` | Observe | `max_nearest_nodes` | Compact player, inventory, power grid, buildings, nearest free nodes & hostile creatures | Yes | Yes |
 | `plan_production_chain` | Planner | `item_id`, `rate_per_min`, `unlocked_all` | Exact machine counts, underclock %, raw ore/min, MW power budget | Yes | Yes |
 | `compile_factory_layout` | Planner | `item_id`, `rate_per_min`, `anchor_*` | 3D collision-free blueprint (buildings, belts, poles, BOM) | Yes | Yes |
-| `plan_navigation_path` | Planner | `target_x`, `target_y`, `target_z` | Obstacle-avoiding 2.5D A* waypoints in meters | Yes | Yes |
-| `move_player` | Actuate | `x`, `y`, `z`, `tolerance` | Pure-API character movement (`teleport_player`) | Yes | Yes |
-| `place_building` | Actuate | `building_type`, `x`, `y`, `z`, `yaw_deg`, `recipe_id` | Place a single building and optionally set its recipe | Yes | Yes |
+| `plan_navigation_path` | Planner | `target_x`, `target_y`, `target_z` | Obstacle- & threat-avoiding 2.5D A* waypoints in meters | Yes | Yes |
+| `move_player` | Actuate | `x`, `y`, `z`, `tolerance` | Movement (`mcp` blocks `teleport_player` under default `allow_cheats=False`) | Yes | Phase 2b* |
+| `place_building` | Actuate | `building_type`, `x`, `y`, `z`, `yaw_deg`, `recipe_id` | Place building, configure recipe, auto-claim `miner_mk1` via v1.2.0 `resource_node` | Yes | Yes |
 | `set_recipe` | Actuate | `building_id`, `recipe_id` | Set or change recipe on a placed machine | Yes | Yes |
 | `connect_conveyor` | Actuate | `src_building_id`, `dst_building_id`, `belt_type` | Connect conveyor belt from output port to input port | Yes | Yes |
 | `connect_power` | Actuate | `entity_a_id`, `entity_b_id` | String power line between two buildings/poles | Yes | Yes |
 | `dismantle_building` | Actuate | `building_id` | Dismantle a placed building entity | Yes | Yes |
 | `ensure_power_capacity` | Skill | `target_capacity_mw`, `biomass_per_burner` | Build burners, wire power spine, refuel, reset fuse | Yes | Partial* |
 | `build_planned_factory` | Skill | `item_id`, `rate_per_min`, `anchor_*` | Plan → layout → full factory construction | Yes | Partial* |
+| `equip_item` | Equipment | `item_id` | Equip tool/weapon from inventory (e.g. `xeno_zapper`) | Yes | Phase 2b* |
+| `respond_to_threats` | Combat/Evasion | `near_x`, `near_y`, `radius_m` | Detect hostiles, tactically retreat at low HP, or engage with Xeno-Zapper | Yes | Radar only* |
 
-> \* **Live (`mcp`) Mid-Level Skill Note**: SatisfactoryMCP v1.1.0 does not expose manual node harvesting (`harvest_node`), hand-crafting (`hand_craft`), or fuel transfer (`transfer_to_building`). In live sessions, pre-stock materials in inventory (or use `McpLiveGameBridge.give_items()` in sandbox sessions) and compose the low-level actuation tools.
+> \* **Live (`mcp`) Phase 2b Note**: `McpLiveGameBridge` defaults to `allow_cheats=False` (blocking `give_item`, `set_phase`, and `teleport_player`). See [Phase 2b C++ Plugin Handoff Spec (`PHASE2B_PLUGIN_SPEC.md`)](PHASE2B_PLUGIN_SPEC.md) for the complete 18-RPC extension blueprint covering Tier 0 through Space Elevator Phase 5 Ending.
 
 ---
 

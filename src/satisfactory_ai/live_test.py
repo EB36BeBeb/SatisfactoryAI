@@ -259,6 +259,7 @@ def run_live_connection_test(
         game_dir=resolved_game_dir,
         frm_bridge=frm_bridge,
         timeout_sec=8.0,
+        allow_cheats=True,
     )
     catalog = GameCatalog.load_default()
     proc: subprocess.Popen[bytes] | None = None

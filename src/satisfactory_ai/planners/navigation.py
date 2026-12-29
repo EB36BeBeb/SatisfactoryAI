@@ -29,10 +29,17 @@ class GridPathfinder:
         goal: Vec3,
         snapshot: WorldSnapshot,
         max_expansions: int = 4000,
+        avoid_hostiles: bool = False,
+        hostile_radius_m: float = 14.0,
     ) -> list[Vec3]:
         obstacles: list[AABB3D] = [
             b.aabb(self.catalog.get_building(b.building_type)) for b in snapshot.buildings
         ]
+        hostile_zones: list[Vec3] = (
+            [c.position for c in snapshot.creatures if c.is_hostile and c.health > 0]
+            if avoid_hostiles
+            else []
+        )
 
         def to_cell(pt: Vec3) -> tuple[int, int]:
             return (round(pt.x / self.cell_size), round(pt.y / self.cell_size))
@@ -49,6 +56,9 @@ class GridPathfinder:
                     box.min_pt.x - r <= wx <= box.max_pt.x + r
                     and box.min_pt.y - r <= wy <= box.max_pt.y + r
                 ):
+                    return True
+            for h_pos in hostile_zones:
+                if math.hypot(wx - h_pos.x, wy - h_pos.y) < hostile_radius_m:
                     return True
             return False
 

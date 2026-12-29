@@ -99,7 +99,9 @@ def _start_mock_mcp_server(
 def test_mcp_bridge_teleport_build_recipe_wire_and_dismantle() -> None:
     server, thread, port, calls = _start_mock_mcp_server()
     try:
-        bridge = McpLiveGameBridge(host="127.0.0.1", port=port, token="test-secret")
+        bridge = McpLiveGameBridge(
+            host="127.0.0.1", port=port, token="test-secret", allow_cheats=True
+        )
         assert bridge.is_online() is True
 
         move_res = bridge.move_to(Vec3(x=140.0, y=200.0, z=10.0))

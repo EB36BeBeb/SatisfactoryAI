@@ -80,9 +80,20 @@ uv run satisfactory-ai doctor
 # 4. One-command mod provisioning (SML + FicsitRemoteMonitoring + SatisfactoryMCP)
 uv run satisfactory-ai setup-mods
 
-# 5. Zero-focus background live API actuation & SHA-256 save integrity test
+# 5. Zero-focus background live API actuation, strict no-cheat Tier 1 audit & SHA-256 save integrity test
 uv run satisfactory-ai live-test
+uv run satisfactory-ai tier1-verify
 ```
+
+---
+
+## 🔧 Phase 2b Custom C++ Plugin Handoff Spec (Full-Game Tier 0 → Phase 5 Ending Audit)
+
+Empirical verification (`uv run satisfactory-ai tier1-verify` on Satisfactory 1.2.6 + `SatisfactoryMCP v1.2.0` + `FRM 1.5.6`, `allow_os_input=False`, `allow_cheats=False`) proved:
+- **Offline Physics Simulator**: Clears all 3 Tier 1 milestones, Xeno-Zapper Hog combat, low-HP tactical retreat, threat-avoiding A\*, and Space Elevator Phase 1 with **0 cheats** (`pytest` 21/21 pass).
+- **Live Background Pure HTTP API**: Building, belts, wiring, localized recipes, Miner node binding, `/getCreatures` enemy radar, and `/getStorageInv` all work at 5–30 ms — while reaching **Space Elevator Phase 5 (Game Ending) 100% cheat-free without OS input** requires extending MIT-licensed `ksooad/satisfactory-mcp` with **18 orthogonal C++ RPCs** (covering fluid pipelines `UFGPipeConnectionComponentBase`, vertical lifts, Nitrogen fracking wells, Alternate Recipe class selection, Smart Splitters, power fuse reset, 5-slot equipment/Hazmat Suit/Nobelisk, MAM/Hard Drives, Trains/Drones, and HUB/Space Elevator Phase 1–5 launches).
+
+Because compiling an SML C++ plugin requires ~45–65 GB for VS 2022 + CSS UE 5.6 on one build machine, the complete full-game audit and C++ implementation blueprint are documented in **[Phase 2b C++ Plugin Handoff Spec (`docs/en/PHASE2B_PLUGIN_SPEC.md`)](docs/en/PHASE2B_PLUGIN_SPEC.md)** so the recipient (or their LLM agent) can pick it up immediately.
 
 For custom Steam drives, Epic Games, and Windows Game PC + Linux/WSL2 GPU Server SSH tunneling, see [Deployment Guide (`docs/en/DEPLOYMENT.md`)](docs/en/DEPLOYMENT.md).
 
@@ -129,6 +140,7 @@ uv run ruff check src tests examples
 ## Documentation
 
 - 🤖 [LLM Agent Deployment & Integration Playbook (`AGENTS.md`)](AGENTS.md)
+- 🔧 [Phase 2b C++ Plugin Handoff Spec — Full Phase 5 Ending Coverage (`docs/en/PHASE2B_PLUGIN_SPEC.md`)](docs/en/PHASE2B_PLUGIN_SPEC.md) | [日本語](docs/PHASE2B_PLUGIN_SPEC.md)
 - 🚀 [Cross-PC & Remote Deployment Guide (`docs/en/DEPLOYMENT.md`)](docs/en/DEPLOYMENT.md) | [日本語](docs/DEPLOYMENT.md)
 - 🧠 [BYO-LLM Integration Guide (`docs/en/LLM_INTEGRATION.md`)](docs/en/LLM_INTEGRATION.md) | [日本語](docs/LLM_INTEGRATION.md)
 - 🏗️ [System Architecture (`docs/en/ARCHITECTURE.md`)](docs/en/ARCHITECTURE.md) | [日本語](docs/ARCHITECTURE.md)
