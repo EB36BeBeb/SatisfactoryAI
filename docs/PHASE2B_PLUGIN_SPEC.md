@@ -50,12 +50,12 @@ Satisfactory 1.2（`CL-588266`）公式 `CommunityResources/Docs/en-US.json`（�
 
 | # | RPC ツール名 | 主な引数 | Unreal C++ 実装ターゲット & ノーチート検証ルール |
 | :-: | :--- | :--- | :--- |
-| 1 | `player_move` | `action` (`walk_to`/`stop`/`jump`), `x, y, z`, `tolerance_m`, `timeout_sec`, `hover_z` | `AFGCharacterPlayer::AddMovementInput` + `Controller->SetControlRotation` + `Jump()` をティック駆動で実行。到達判定またはタイムアウトで返却（`teleport_player` 不要化）。 |
-| 2 | `harvest_world` | `mode` (`node`/`foliage`/`pickup`/`chainsaw`), `x, y, z`, `radius_m`, `count` | プレイヤーから `<= 8m` 近接検証後、`AFGResourceNode` 手動採掘、`AFGFoliagePickup` / `UFGFoliageRemovalSubsystem` 採集、`AFGItemPickup` / `AFGCrate` 回収、またはチェーンソー伐採（固体バイオ燃料消費）。 |
+| 1 | `player_move` | `mode` (`walk`/`jetpack_fly`/`hover`/`parachute_glide`/`zipline`/`stop`/`jump`), `x, y, z`, `tolerance_m`, `timeout_sec`, `hover_z`, `wire_target_x/y/z` | `AFGCharacterPlayer::AddMovementInput` + `SetControlRotation` + `Jump()` のティック駆動に加え、**ジェットパック噴射/着地フレア (`mIsThrusting`)・ホバーパック 3D 浮遊/しゃがみ降下 (`100 MW` 電力余裕チェック付)・パラシュート空中展開/解除 (`mIsDeployed`)・ジップライン送電線滑走 (`Equip_Zipline_C::mWantToGrab`)** を統合制御。 |
+| 2 | `harvest_world` | `mode` (`node`/`foliage`/`pickup`/`chainsaw`/`deploy_portable_miner`/`loot_portable_miner`/`pickup_portable_miner`), `x, y, z`, `radius_m`, `count`, `chainsaw_aoe` | 近接 `<= 8m` 検証後、`AFGResourceNode` 手動採掘・草木採集・ドロップ回収・チェーンソー伐採（`mIsAOEOn` 単体/範囲切替 + 固体バイオ燃料消費）に加え、**`AFGBuildable` ではない携帯採掘機 (`AFGPortableMiner` / `Equip_PortableMinerDispenser_C`) の設置・100個鉱石回収・インベントリ再回収**に対応。 |
 | 3 | `hand_craft` | `recipe_class`, `count` | `<= 10m` 以内に HUB / `Build_WorkBench_C` / `Build_Workshop_C` があることを確認。解放済み `UFGRecipe` の材料をプレイヤー `UFGInventoryComponent` から厳密差引し生成物を追加。 |
-| 4 | `transfer_inventory` | `direction` (`to_building`/`from_building`), `x, y, z`, `radius_m`, `slot_kind` (`fuel`/`input`/`output`/`potential`/`boost`), `item_class`, `count` | 建物の `GetComponents<UFGInventoryComponent>()` を列挙し、燃料投入・コンテナ回収・携帯採掘機回収・**パワーシャード(`potential`) / サマースループ(`boost`) 挿入**を一本化。 |
-| 5 | `manage_equipment` | `action` (`equip`/`unequip`/`consume_heal`/`reload`), `slot` (`arms`/`back`/`body`/`head`/`legs`), `item_class` | 全 5 部位 `EEquipmentSlot` への装備着脱（ゼノ・ザッパー/バッシャー、ライフル、チェーンソー、ノーベリスク、ガスマスク、防護服、ブレードランナー、ホバーパック等）および回復アイテム消費・リロード。 |
-| 6 | `combat_and_demolition` | `mode` (`melee`/`ranged`/`nobelisk`), `target_x, target_y, target_z`, `target_id` | 装備中武器の射程（近接 `<= 4.5m` / 遠距離レイキャスト＋弾薬1発消費）を検証して `AFGCreature` へ `UGameplayStatics::ApplyDamage`。`nobelisk` はノーベリスク 1 個消費で `AFGDestructibleActor`（ひび割れ岩・ガス柱）を爆破。 |
+| 4 | `transfer_inventory` | `direction` (`to_building`/`from_building`), `x, y, z`, `radius_m`, `slot_kind` (`fuel`/`input`/`output`/`potential`/`boost`), `item_class`, `count` | 建物の `GetComponents<UFGInventoryComponent>()` を列挙し、燃料投入・コンテナ回収・**パワーシャード(`potential`) / サマースループ(`boost`) 挿入**を一本化。 |
+| 5 | `manage_equipment` | `action` (`equip`/`unequip`/`select_hand_slot`/`set_jetpack_fuel`/`set_ammo`/`reload`/`consume_heal`/`scan`/`deploy_cart`), `slot` (`arms`/`back`/`body`/`head`/`legs`), `hand_slot_index`, `item_class`, `fuel_or_ammo_class`, `scan_target` | 全 5 部位 `EEquipmentSlot`（`ES_ARMS` 最大 6 手スロット + `HEAD`/`BODY`/`BACK`/`LEGS` 同時着用）着脱、**ジェットパック 6 種燃料切替 (`mSelectedFuelType`)**、**武器・ノーベリスク弾種切替 (`SetDesiredAmmoClass`)**、リロード、回復消費、**オブジェクトスキャナ (`Equip_ObjectScanner_C`) / 資源スキャナ (`V`)**、ファクトリーカート設置/回収を網羅。 |
+| 6 | `combat_and_demolition` | `mode` (`melee`/`ranged`/`nobelisk_throw`/`nobelisk_detonate`), `target_x, target_y, target_z`, `target_id`, `throw_charge` (`0.0〜1.0`) | 装備中武器の射程（近接 `<= 4.5m` / 鉄筋ガン・ライフル遠距離レイキャスト＋選択弾種 1 発消費）を検証して `AFGCreature` へ `ApplyDamage`。ノーベリスクは 2 段階（**投擲 `mMinThrowForce..mMaxThrowForce` → 起爆 `mDispensedProjectiles`**）または爆裂鉄筋で `AFGDestructibleActor`（ひび割れ岩・ガス柱）を破壊。 |
 | 7 | `hub_and_elevator` | `action` (`hub_select`/`hub_pay_and_launch`/`elevator_pay`/`elevator_send`), `schematic_class` | `AFGSchematicManager` で Tier 0〜9 マイルストーン選択・インベントリ資材納品・ポッド発射。`AFGBuildableSpaceElevator` で **Phase 1〜5 納品およびエンディング発射 (`StepPhase`)** を実行。 |
 
 ### マイルストーン P1: 中盤 流体・垂直輸送・クロック・スマート物流（6 RPC + 既存 2 箇所修正 / 目安 ~650 LOC C++）
@@ -78,6 +78,29 @@ Satisfactory 1.2（`CL-588266`）公式 `CommunityResources/Docs/en-US.json`（�
 | 16 | `build_railway_and_consist` | `action` (`lay_track`/`place_signal`/`spawn_train`/`set_platform_mode`), `from_x/y/z`, `to_x/y/z`, `load_mode` (`load`/`unload`), `wagons` | `AFGRailroadTrackHologram` 軌道敷設、ブロック/パス信号設置、機関車＋貨物車両配置（資材差引）、および **`AFGBuildableTrainPlatformCargo::SetIsInLoadMode`**（積み込み/荷下ろし切替）。 |
 | 17 | `configure_drone_and_truck` | `action` (`spawn_drone`/`pair_drone_ports`/`set_truck_station_mode`), `home_port`, `target_port`, `load_mode` | `AFGBuildableDroneStation` へのドローン配置・名称設定・宛先ポートペアリング（`SetPairedStation`）およびトラックステーション荷役モード切替。 |
 | 18 | `configure_portal_and_blueprint` | `action` (`link_portal`/`build_blueprint`), `main_portal`, `satellite_portal`, `blueprint_name`, `x, y, z`, `yaw` | Tier 9 `Main Portal` ↔ `Satellite Portal` 接続、および `AFGBlueprintHologram` による `.sbp` ブループリント一括建設（総 BOM 差引）。 |
+
+### 3.5 全 18 種プレイヤー装備・ツール完全動作マトリクス (`Docs/en-US.json` 全数監査済み)
+
+Satisfactory 1.0/1.2 では **`ES_HEAD`・`ES_BODY`・`ES_BACK`・`ES_LEGS` の 4 部位と `ES_ARMS`（最大 6 スロット）をすべて同時着用**できます。単にスロットに入れるだけでなく、各ツールの固有動作まで上記 RPC で 100% カバーします。
+
+| スロット | 装備・ツール名 (`Equip_*_C`) | 必要な燃料 / 弾薬 / フィルター | 対応 RPC & 固有動作仕様 |
+| :--- | :--- | :--- | :--- |
+| **`ES_BACK`** *(排他 1 枠)* | **Jetpack** (`Equip_JetPack_C`) | 6種から選択: `Solid Biofuel` / `Liquid Biofuel` / `Fuel` / `Turbofuel` / `Rocket Fuel` / `Ionized Fuel` (`JFP_*`) | `manage_equipment(set_jetpack_fuel)` で `mSelectedFuelType` を切替、`player_move(mode="jetpack_fly")` でパルス噴射上昇・崖越え・着地前フレア減速（`mCurrentFuel` 監視）。 |
+| **`ES_BACK`** | **Hoverpack** (`Equip_HoverPack_C`) | 周辺送電線/線路から **100 MW** 自動受電 (`mHasConnection`) | `player_move(mode="hover", hover_z=...)` で 3D 浮遊・しゃがみ降下・スローフォール。起動前に系統余裕 `>= 100 MW` を確認しヒューズ遮断を防止。 |
+| **`ES_BACK`** | **Parachute** (`Equip_Parachute_C`) | なし（1.0+ 再利用可能） | `player_move(mode="parachute_glide")` で落下中に `mIsDeployed` 展開・滑空・着地解除（ジェットパック解放前の崖移動・落下死防止）。 |
+| **`ES_LEGS`** | **Blade Runners** (`Equip_JumpingStilts_C`) | なし（パッシブ常時発動） | `manage_equipment(equip, slot="legs")` で装着のみ（スプリント速度・跳躍力上昇・落下ダメージ軽減、`Jetpack`/`Hoverpack` と同時併用可）。 |
+| **`ES_HEAD`** | **Gas Mask** (`Equip_GasMask_C`) | `Desc_Filter_C` (ガスフィルター) | `manage_equipment(equip, slot="head")` で装着（毒ガス地帯でインベントリから自動消費）。 |
+| **`ES_BODY`** | **Hazmat Suit** (`Equip_HazmatSuit_C`) | `Desc_HazmatFilter_C` (ヨウ素フィルター) | `manage_equipment(equip, slot="body")` で装着（Tier 8 ウラン/プルトニウム放射能地帯で必須、自動消費）。 |
+| **`ES_ARMS`** *(最大 6 枠)* | **Zipline** (`Equip_Zipline_C`) | なし | `player_move(mode="zipline")` で頭上の `AFGBuildableWire`（電柱・送電塔ケーブル）を `mWantToGrab` 把持し渓谷を高速滑走。 |
+| **`ES_ARMS`** | **Portable Miner** (`Equip_PortableMinerDispenser_C`) | なし（※`AFGBuildable` ではないため `build` 不可） | `harvest_world(deploy_portable_miner / loot_portable_miner / pickup_portable_miner)` で鉱脈へ直接設置・100鉱石回収・再回収（序盤高速化 & 採掘機素材）。 |
+| **`ES_ARMS`** | **Object Scanner** (`Equip_ObjectScanner_C`) + 内蔵 **Resource Scanner (`V`)** | なし | `manage_equipment(action="scan")` で対象切替（ハードドライブ / スラグ / マーサースフィア / サマースループ / 回復植物 / 鉱脈）し `mClosestObject`（250m 圏内方向・距離）を取得。 |
+| **`ES_ARMS`** | **Chainsaw** (`Equip_Chainsaw_C`) | `Solid Biofuel` (`mEnergyStored`) | `harvest_world(mode="chainsaw", chainsaw_aoe=true/false)` で `mIsAOEOn` 単体伐採 / 範囲伐採を切替（建設妨害木を除去しつつ回復木の実を温存）。 |
+| **`ES_ARMS`** | **Xeno-Zapper** / **Xeno-Basher** (`Equip_ShockShank_C` / `Equip_StunSpear_C`) | なし | `combat_and_demolition(mode="melee")` で射程内 2 連スイング近接攻撃。 |
+| **`ES_ARMS`** | **Rebar Gun** (`Equip_RebarGun_Projectile_C`) | 4弾種: `Iron` / `Stun` / `Shatter` / **`Explosive Rebar`** | `manage_equipment(set_ammo / reload)` + `combat_and_demolition(mode="ranged")`。`Explosive Rebar` なら遠距離から岩・ガス柱も破壊可能。 |
+| **`ES_ARMS`** | **Rifle** (`Equip_Rifle_C`) | 3弾種: `Rifle Ammo` / **`Homing Rifle Ammo`** / `Turbo Ammo` | `manage_equipment(set_ammo / reload)` + `combat_and_demolition(mode="ranged")`。`Homing` 弾で飛行ハッチャー群を確実撃破。 |
+| **`ES_ARMS`** | **Nobelisk Detonator** (`Equip_NobeliskDetonator_C`) | 5弾種: `Nobelisk` / `Pulse` / `Cluster` / `Gas` / `Nuke` | `combat_and_demolition(mode="nobelisk_throw", throw_charge=...)` → `nobelisk_detonate` で `AFGDestructibleActor`（鉱脈を塞ぐ岩・ガス柱）および森林・強敵を爆破。 |
+| **`ES_ARMS`** | **回復アイテム** (`Equip_MedKit_C` / `BP_ConsumeableEquipment_C`) | `Medicinal Inhaler` (全快) / `Bacon Agaric` / `Paleberry` / `Beryl Nut` | `manage_equipment(action="consume_heal", item_class=...)` で即時回復。 |
+| **`ES_ARMS`** | **Factory Cart** (`Equip_GolfCartDispenser_C`) | なし（燃料不要） | `manage_equipment(action="deploy_cart")` で土台上に配置・回収（探索/工場内移動用オプション）。 |
 
 ---
 
