@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "satisfactory-ai"
+version = "0.1.0"
+description = "Neuro-Symbolic factory planner, BYO-LLM toolkit, and pure-API live bridge (FRM + SatisfactoryMCP) for Satisfactory 1.2+"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "pydantic>=2.7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/EB36BeBeb/SatisfactoryAI"
+Repository = "https://github.com/EB36BeBeb/SatisfactoryAI"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+satisfactory-ai = "satisfactory_ai.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/satisfactory_ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

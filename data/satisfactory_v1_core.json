@@ -1,0 +1,321 @@
+{
+  "version": "1.0-foundation",
+  "items": [
+    {"id": "iron_ore", "name": "Iron Ore", "stack_size": 100, "is_raw_resource": true},
+    {"id": "copper_ore", "name": "Copper Ore", "stack_size": 100, "is_raw_resource": true},
+    {"id": "limestone", "name": "Limestone", "stack_size": 100, "is_raw_resource": true},
+    {"id": "coal", "name": "Coal", "stack_size": 100, "energy_mj": 300.0, "is_raw_resource": true},
+    {"id": "leaves", "name": "Leaves", "stack_size": 500, "energy_mj": 15.0, "is_raw_resource": true},
+    {"id": "wood", "name": "Wood", "stack_size": 200, "energy_mj": 100.0, "is_raw_resource": true},
+    {"id": "biomass", "name": "Biomass", "stack_size": 200, "energy_mj": 180.0},
+    {"id": "iron_ingot", "name": "Iron Ingot", "stack_size": 100},
+    {"id": "copper_ingot", "name": "Copper Ingot", "stack_size": 100},
+    {"id": "iron_plate", "name": "Iron Plate", "stack_size": 200},
+    {"id": "iron_rod", "name": "Iron Rod", "stack_size": 200},
+    {"id": "screw", "name": "Screw", "stack_size": 500},
+    {"id": "wire", "name": "Wire", "stack_size": 500},
+    {"id": "cable", "name": "Cable", "stack_size": 200},
+    {"id": "concrete", "name": "Concrete", "stack_size": 500},
+    {"id": "portable_miner", "name": "Portable Miner", "stack_size": 50},
+    {"id": "reinforced_iron_plate", "name": "Reinforced Iron Plate", "stack_size": 100},
+    {"id": "rotor", "name": "Rotor", "stack_size": 100},
+    {"id": "modular_frame", "name": "Modular Frame", "stack_size": 50},
+    {"id": "smart_plating", "name": "Smart Plating", "stack_size": 50}
+  ],
+  "recipes": [
+    {
+      "id": "iron_ingot",
+      "name": "Iron Ingot",
+      "duration_sec": 2.0,
+      "ingredients": {"iron_ore": 1},
+      "products": {"iron_ingot": 1},
+      "produced_in": ["smelter"],
+      "hand_craftable": true
+    },
+    {
+      "id": "copper_ingot",
+      "name": "Copper Ingot",
+      "duration_sec": 2.0,
+      "ingredients": {"copper_ore": 1},
+      "products": {"copper_ingot": 1},
+      "produced_in": ["smelter"],
+      "hand_craftable": true
+    },
+    {
+      "id": "iron_plate",
+      "name": "Iron Plate",
+      "duration_sec": 6.0,
+      "ingredients": {"iron_ingot": 3},
+      "products": {"iron_plate": 2},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "iron_rod",
+      "name": "Iron Rod",
+      "duration_sec": 4.0,
+      "ingredients": {"iron_ingot": 1},
+      "products": {"iron_rod": 1},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "screw",
+      "name": "Screw",
+      "duration_sec": 6.0,
+      "ingredients": {"iron_rod": 1},
+      "products": {"screw": 4},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "wire",
+      "name": "Wire",
+      "duration_sec": 4.0,
+      "ingredients": {"copper_ingot": 1},
+      "products": {"wire": 2},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "cable",
+      "name": "Cable",
+      "duration_sec": 2.0,
+      "ingredients": {"wire": 2},
+      "products": {"cable": 1},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "concrete",
+      "name": "Concrete",
+      "duration_sec": 4.0,
+      "ingredients": {"limestone": 3},
+      "products": {"concrete": 1},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "biomass_leaves",
+      "name": "Biomass (Leaves)",
+      "duration_sec": 5.0,
+      "ingredients": {"leaves": 10},
+      "products": {"biomass": 5},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "biomass_wood",
+      "name": "Biomass (Wood)",
+      "duration_sec": 4.0,
+      "ingredients": {"wood": 4},
+      "products": {"biomass": 20},
+      "produced_in": ["constructor"],
+      "hand_craftable": true
+    },
+    {
+      "id": "portable_miner",
+      "name": "Portable Miner",
+      "duration_sec": 10.0,
+      "ingredients": {"iron_plate": 2, "iron_rod": 4},
+      "products": {"portable_miner": 1},
+      "produced_in": [],
+      "hand_craftable": true
+    },
+    {
+      "id": "reinforced_iron_plate",
+      "name": "Reinforced Iron Plate",
+      "duration_sec": 12.0,
+      "ingredients": {"iron_plate": 6, "screw": 12},
+      "products": {"reinforced_iron_plate": 1},
+      "produced_in": ["assembler"],
+      "hand_craftable": true
+    },
+    {
+      "id": "rotor",
+      "name": "Rotor",
+      "duration_sec": 15.0,
+      "ingredients": {"iron_rod": 5, "screw": 25},
+      "products": {"rotor": 1},
+      "produced_in": ["assembler"],
+      "hand_craftable": true,
+      "unlocked_by": "tier2_part_assembly"
+    },
+    {
+      "id": "modular_frame",
+      "name": "Modular Frame",
+      "duration_sec": 60.0,
+      "ingredients": {"reinforced_iron_plate": 3, "iron_rod": 12},
+      "products": {"modular_frame": 2},
+      "produced_in": ["assembler"],
+      "hand_craftable": true,
+      "unlocked_by": "tier2_part_assembly"
+    },
+    {
+      "id": "smart_plating",
+      "name": "Smart Plating",
+      "duration_sec": 30.0,
+      "ingredients": {"reinforced_iron_plate": 1, "rotor": 1},
+      "products": {"smart_plating": 1},
+      "produced_in": ["assembler"],
+      "hand_craftable": false,
+      "unlocked_by": "tier2_part_assembly"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "hub",
+      "name": "The HUB",
+      "category": "special",
+      "size": {"x": 14.0, "y": 26.0, "z": 28.0},
+      "max_power_connections": 0,
+      "build_cost": {}
+    },
+    {
+      "id": "space_elevator",
+      "name": "Space Elevator",
+      "category": "special",
+      "size": {"x": 54.0, "y": 54.0, "z": 118.0},
+      "input_ports": 6,
+      "build_cost": {"concrete": 500, "iron_plate": 250, "iron_rod": 400, "wire": 1500}
+    },
+    {
+      "id": "miner_mk1",
+      "name": "Miner Mk.1",
+      "category": "extractor",
+      "size": {"x": 6.0, "y": 14.0, "z": 18.0},
+      "power_usage_mw": 5.0,
+      "base_extraction_per_min": 60.0,
+      "output_ports": 1,
+      "build_cost": {"portable_miner": 1, "iron_plate": 10, "concrete": 10}
+    },
+    {
+      "id": "smelter",
+      "name": "Smelter",
+      "category": "production",
+      "size": {"x": 6.0, "y": 9.0, "z": 9.0},
+      "power_usage_mw": 4.0,
+      "input_ports": 1,
+      "output_ports": 1,
+      "build_cost": {"iron_rod": 5, "wire": 8}
+    },
+    {
+      "id": "constructor",
+      "name": "Constructor",
+      "category": "production",
+      "size": {"x": 8.0, "y": 10.0, "z": 8.0},
+      "power_usage_mw": 4.0,
+      "input_ports": 1,
+      "output_ports": 1,
+      "build_cost": {"reinforced_iron_plate": 2, "cable": 8}
+    },
+    {
+      "id": "assembler",
+      "name": "Assembler",
+      "category": "production",
+      "size": {"x": 10.0, "y": 15.0, "z": 12.0},
+      "power_usage_mw": 15.0,
+      "input_ports": 2,
+      "output_ports": 1,
+      "build_cost": {"reinforced_iron_plate": 8, "rotor": 4, "cable": 10},
+      "unlocked_by": "tier2_part_assembly"
+    },
+    {
+      "id": "biomass_burner",
+      "name": "Biomass Burner",
+      "category": "generator",
+      "size": {"x": 8.0, "y": 8.0, "z": 7.0},
+      "power_generation_mw": 30.0,
+      "input_ports": 1,
+      "build_cost": {"iron_plate": 15, "iron_rod": 15, "wire": 25}
+    },
+    {
+      "id": "storage_container",
+      "name": "Storage Container",
+      "category": "storage",
+      "size": {"x": 5.0, "y": 10.0, "z": 4.0},
+      "input_ports": 1,
+      "output_ports": 1,
+      "build_cost": {"iron_plate": 10, "iron_rod": 10}
+    },
+    {
+      "id": "splitter",
+      "name": "Conveyor Splitter",
+      "category": "logistics",
+      "size": {"x": 4.0, "y": 4.0, "z": 2.0},
+      "input_ports": 1,
+      "output_ports": 3,
+      "build_cost": {"iron_plate": 2, "cable": 2},
+      "unlocked_by": "tier1_logistics"
+    },
+    {
+      "id": "merger",
+      "name": "Conveyor Merger",
+      "category": "logistics",
+      "size": {"x": 4.0, "y": 4.0, "z": 2.0},
+      "input_ports": 3,
+      "output_ports": 1,
+      "build_cost": {"iron_plate": 2, "iron_rod": 2},
+      "unlocked_by": "tier1_logistics"
+    },
+    {
+      "id": "conveyor_belt_mk1",
+      "name": "Conveyor Belt Mk.1",
+      "category": "logistics",
+      "size": {"x": 2.0, "y": 2.0, "z": 1.0},
+      "max_belt_throughput": 60.0,
+      "build_cost": {"iron_plate": 1}
+    },
+    {
+      "id": "conveyor_belt_mk2",
+      "name": "Conveyor Belt Mk.2",
+      "category": "logistics",
+      "size": {"x": 2.0, "y": 2.0, "z": 1.0},
+      "max_belt_throughput": 120.0,
+      "build_cost": {"reinforced_iron_plate": 1},
+      "unlocked_by": "tier2_logistics_mk2"
+    },
+    {
+      "id": "power_pole_mk1",
+      "name": "Power Pole Mk.1",
+      "category": "power",
+      "size": {"x": 1.0, "y": 1.0, "z": 7.0},
+      "max_power_connections": 4,
+      "build_cost": {"wire": 3, "iron_rod": 1, "concrete": 1}
+    }
+  ],
+  "milestones": [
+    {
+      "id": "tier1_logistics",
+      "name": "Tier 1 - Logistics",
+      "tier": 1,
+      "cost": {"iron_plate": 150, "iron_rod": 150, "wire": 300},
+      "unlocks_recipes": [],
+      "unlocks_buildings": ["splitter", "merger"]
+    },
+    {
+      "id": "tier2_part_assembly",
+      "name": "Tier 2 - Part Assembly",
+      "tier": 2,
+      "cost": {"cable": 200, "iron_rod": 200, "screw": 500, "iron_plate": 300},
+      "unlocks_recipes": ["rotor", "modular_frame", "smart_plating"],
+      "unlocks_buildings": ["assembler"]
+    },
+    {
+      "id": "tier2_logistics_mk2",
+      "name": "Tier 2 - Logistics Mk.2",
+      "tier": 2,
+      "cost": {"reinforced_iron_plate": 50, "concrete": 200, "iron_rod": 300, "iron_plate": 300},
+      "unlocks_recipes": [],
+      "unlocks_buildings": ["conveyor_belt_mk2"]
+    },
+    {
+      "id": "phase1_project_assembly",
+      "name": "Space Elevator Phase 1 - Platform",
+      "tier": 2,
+      "cost": {"smart_plating": 50},
+      "unlocks_recipes": [],
+      "unlocks_buildings": []
+    }
+  ]
+}
